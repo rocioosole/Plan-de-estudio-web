@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plan de Estudios &amp; Agenda Académica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --theme-primary: #6b46c1;
+            --theme-primary-dark: #553c9a;
+            --theme-primary-soft: #f3e8ff;
+            --color-aprobado-bg: #d9ead3;
+            --color-aprobado-text: #274e13;
+            --color-cursando-bg: #d9d2e9;
+            --color-cursando-text: #351c75;
+            --color-examen-bg: #f4cccc;
+            --color-examen-text: #660000;
+            --color-porcursar-bg: #efefef;
+            --color-porcursar-text: #434343;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        .theme-bg { background-color: var(--theme-primary); }
+        .theme-bg-dark { background-color: var(--theme-primary-dark); }
+        .theme-text { color: var(--theme-primary); }
+        .theme-border { border-color: var(--theme-primary); }
+
+        .sheet-cell {
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .sheet-header {
+            background-color: var(--theme-primary);
+            color: white;
+        }
+
+        .status-select {
+            appearance: none;
+            -webkit-appearance: none;
+            padding: 4px 26px 4px 12px;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 0.78rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 8px center;
+            background-size: 12px;
+        }
+
+        .status-select:focus {
+            outline: 2px solid var(--theme-primary);
+            outline-offset: 1px;
+        }
+
+        .inline-edit-input {
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            padding: 3px 6px;
+            width: 100%;
+            transition: all 0.15s ease;
+        }
+
+        .inline-edit-input:hover {
+            background-color: rgba(255, 255, 255, 0.7);
+            border-color: #cbd5e1;
+        }
+
+        .inline-edit-input:focus {
+            background-color: #ffffff;
+            border-color: var(--theme-primary);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(107, 70, 193, 0.15);
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div id="header-icon" class="w-10 h-10 rounded-lg theme-bg flex items-center justify-center text-white shadow-sm shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 id="titulo-carrera" onclick="abrirPersonalizacion()" class="font-bold text-base sm:text-lg text-slate-900 leading-tight cursor-pointer hover:underline decoration-dotted" title="Clic para editar carrera">
+                            Plan de estudios - Ingeniería en Software
+                        </h1>
+                        <span id="badge-universidad" onclick="abrirPersonalizacion()" class="text-xs font-medium px-2 py-0.5 rounded cursor-pointer transition" style="background-color: var(--theme-primary-soft); color: var(--theme-primary);" title="Clic para editar universidad">
+                            Siglo 21
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500">Personalizá carrera, colores, materias y notas, o probá la agenda estilo Slack Bot</p>
+                </div>
+            </div>
+
+            <!-- Botones de Acción -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="abrirPersonalizacion()" class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path></svg>
+                    <span>Personalizar</span>
+                </button>
+                <button onclick="resetearDatos()" class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition flex items-center gap-1.5" title="Restaurar estado inicial">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    <span class="hidden md:inline">Restaurar</span>
+                </button>
+                <button onclick="exportarExcel()" class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-lg shadow-sm transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    <span class="hidden sm:inline">Descargar Excel (.xlsx)</span>
+                    <span class="sm:hidden">Excel</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Pestañas de Navegación -->
+        <div class="bg-slate-50 border-t border-slate-200 px-4">
+            <div class="max-w-7xl mx-auto flex items-center justify-between gap-4 overflow-x-auto">
+                <div class="flex items-center gap-1 pt-1.5">
+                    <button onclick="cambiarTab('plan')" id="tab-btn-plan" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-t-lg border-b-2 transition whitespace-nowrap">
+                        Plan de Estudios
+                    </button>
+                    <button onclick="cambiarTab('slack')" id="tab-btn-slack" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-t-lg border-b-2 transition whitespace-nowrap flex items-center gap-1.5">
+                        <span>Agenda de Entregas (Slack Bot)</span>
+                        <span id="badge-entregas-count" class="text-[11px] px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700">0</span>
+                    </button>
+                </div>
+                <a href="https://github.com/rocioosole/Slack-agenda-bot" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 py-1.5 whitespace-nowrap">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"/></svg>
+                    Repo Bot Slack (Python)
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            <span id="toast-msg">Listo</span>
+        </div>
+    </div>
+
+    <!-- Modal de Personalización -->
+    <div id="modal-personalizar" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="theme-bg text-white px-5 py-3.5 flex items-center justify-between">
+                <h2 class="font-bold text-sm sm:text-base">Personalizar Carrera y Colores</h2>
+                <button onclick="cerrarPersonalizacion()" class="text-white/80 hover:text-white text-lg leading-none">&times;</button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre de la carrera</label>
+                    <input type="text" id="input-carrera" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-purple-500">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Universidad / Etiqueta</label>
+                        <input type="text" id="input-universidad" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Título intermedio</label>
+                        <input type="text" id="input-intermedio" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-purple-500">
+                    </div>
+                </div>
+
+                <hr class="border-slate-200">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-2">Paletas rápidas</label>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="aplicarPaleta('#6b46c1')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#6b46c1] hover:opacity-90">Violeta</button>
+                        <button onclick="aplicarPaleta('#0284c7')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#0284c7] hover:opacity-90">Azul Océano</button>
+                        <button onclick="aplicarPaleta('#059669')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#059669] hover:opacity-90">Esmeralda</button>
+                        <button onclick="aplicarPaleta('#e11d48')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#e11d48] hover:opacity-90">Rosa Coral</button>
+                        <button onclick="aplicarPaleta('#334155')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#334155] hover:opacity-90">Grafito</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Color Principal</label>
+                        <input type="color" id="color-primary" class="w-full h-9 rounded cursor-pointer border border-slate-300 p-0.5">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Aprobado</label>
+                        <input type="color" id="color-aprobado" class="w-full h-9 rounded cursor-pointer border border-slate-300 p-0.5">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Cursando</label>
+                        <input type="color" id="color-cursando" class="w-full h-9 rounded cursor-pointer border border-slate-300 p-0.5">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">A examen</label>
+                        <input type="color" id="color-examen" class="w-full h-9 rounded cursor-pointer border border-slate-300 p-0.5">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Por cursar</label>
+                        <input type="color" id="color-porcursar" class="w-full h-9 rounded cursor-pointer border border-slate-300 p-0.5">
+                    </div>
+                </div>
+            </div>
+            <div class="bg-slate-50 px-5 py-3 flex items-center justify-between border-t border-slate-200">
+                <button onclick="restaurarTema()" class="text-xs font-medium text-slate-500 hover:text-slate-800">Restaurar colores</button>
+                <div class="flex gap-2">
+                    <button onclick="cerrarPersonalizacion()" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-200 rounded-lg">Cancelar</button>
+                    <button onclick="guardarPersonalizacion()" class="px-4 py-1.5 text-xs font-semibold text-white theme-bg rounded-lg hover:opacity-90">Guardar cambios</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VISTA 1: PLAN DE ESTUDIOS -->
+    <section id="vista-plan">
+        <!-- Barra de filtros rápidos -->
+        <div class="bg-white border-b border-slate-200 px-4 py-2.5">
+            <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-slate-500 font-medium mr-1">Filtrar:</span>
+                    <button onclick="setFiltro('TODOS')" id="btn-TODOS" class="filter-btn px-2.5 py-1 rounded-md font-medium theme-bg text-white transition">Todas</button>
+                    <button onclick="setFiltro('Aprobado')" id="btn-Aprobado" class="filter-btn px-2.5 py-1 rounded-md font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Aprobadas</button>
+                    <button onclick="setFiltro('Cursando')" id="btn-Cursando" class="filter-btn px-2.5 py-1 rounded-md font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Cursando</button>
+                    <button onclick="setFiltro('Por cursar')" id="btn-Por cursar" class="filter-btn px-2.5 py-1 rounded-md font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Por cursar</button>
+                    <button onclick="setFiltro('A examen')" id="btn-A examen" class="filter-btn px-2.5 py-1 rounded-md font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">A examen</button>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <input type="text" id="buscador" oninput="renderTabla()" placeholder="Buscar materia o cuatrimestre..." class="w-full sm:w-64 px-3 py-1.5 bg-white border border-slate-300 rounded-md text-xs focus:outline-none focus:border-purple-500">
+                    <button onclick="agregarMateria()" class="px-3 py-1.5 rounded-md font-semibold text-white theme-bg hover:opacity-90 whitespace-nowrap transition">+ Materia</button>
+                </div>
+            </div>
+        </div>
+
+        <main class="max-w-7xl mx-auto p-3 sm:p-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Columna Izquierda: Tabla Principal -->
+                <div class="lg:col-span-8 bg-white rounded-xl shadow-sm border border-slate-300 overflow-hidden">
+                    <div class="theme-bg-dark text-white px-4 py-2 flex items-center justify-between text-xs font-semibold tracking-wide">
+                        <div class="flex items-center gap-2">
+                            <span>Plan de estudios</span>
+                            <span class="bg-black/20 px-2 py-0.5 rounded text-white/90 font-normal" id="contador-visible">Mostrando 49 materias</span>
+                        </div>
+                        <span class="text-white/80 hidden sm:inline">Hacé clic en cualquier campo para editar</span>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-[72vh]">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="sticky top-0 z-10 shadow-sm">
+                                <tr class="sheet-header text-xs uppercase tracking-wider">
+                                    <th class="py-2.5 px-2 w-10 text-center border-r border-white/20 font-medium">#</th>
+                                    <th class="py-2.5 px-3 border-r border-white/20 font-semibold">Materia</th>
+                                    <th class="py-2.5 px-3 border-r border-white/20 font-semibold w-36">Cuatrimestre</th>
+                                    <th class="py-2.5 px-2 border-r border-white/20 font-semibold text-center w-36">Estado</th>
+                                    <th class="py-2.5 px-2 font-semibold text-center w-16">Nota</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body" class="text-sm divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Resumen y Gráfico -->
+                <div class="lg:col-span-4 space-y-5 lg:sticky lg:top-32">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-300 overflow-hidden">
+                        <div class="theme-bg text-white px-4 py-2 text-xs font-semibold uppercase tracking-wider flex justify-between items-center">
+                            <span>Resumen de Avance</span>
+                            <span id="porcentaje-carrera" class="bg-white/20 px-2 py-0.5 rounded text-white font-bold">0%</span>
+                        </div>
+
+                        <div class="divide-y divide-slate-200 text-sm">
+                            <div id="row-stat-cursando" class="flex items-center justify-between px-4 py-2.5">
+                                <span class="font-semibold">CURSANDO</span>
+                                <span id="stat-cursando" class="font-bold text-base">0</span>
+                            </div>
+                            <div id="row-stat-aprobadas" class="flex items-center justify-between px-4 py-2.5">
+                                <span class="font-semibold">APROBADAS</span>
+                                <span id="stat-aprobadas" class="font-bold text-base">0</span>
+                            </div>
+                            <div id="row-stat-examen" class="flex items-center justify-between px-4 py-2.5">
+                                <span class="font-semibold">A EXAMEN</span>
+                                <span id="stat-examen" class="font-bold text-base">0</span>
+                            </div>
+                            <div id="row-stat-porcursar" class="flex items-center justify-between px-4 py-2.5">
+                                <span class="font-semibold">POR CURSAR</span>
+                                <span id="stat-por-cursar" class="font-bold text-base">0</span>
+                            </div>
+                            <div class="flex items-center justify-between px-4 py-3 theme-bg text-white">
+                                <span class="font-bold tracking-wide text-xs uppercase">PROMEDIO NOTA</span>
+                                <span id="stat-promedio" class="font-bold text-lg">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-300 p-4">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3 text-center">Distribución de la Carrera</h3>
+                        <div class="relative h-56 w-full flex items-center justify-center">
+                            <canvas id="graficoCarrera"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-300 p-4">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span id="label-intermedio" class="text-xs font-bold text-slate-700">Título Intermedio: Analista de Software</span>
+                            <span id="texto-intermedio" class="text-xs font-bold theme-text">0 / 0</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                            <div id="barra-intermedio" class="theme-bg h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-2">Incluye materias de Ingreso a 6º Cuatrimestre + Práctica Solidaria.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- VISTA 2: AGENDA DE ENTREGAS (SIMULADOR SLACK BOT) -->
+    <section id="vista-slack" class="hidden">
+        <main class="max-w-7xl mx-auto p-3 sm:p-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- Simulador de Comandos Slack -->
+                <div class="lg:col-span-6 bg-[#1a1d21] text-slate-100 rounded-xl shadow-md border border-slate-700 overflow-hidden">
+                    <div class="bg-[#121016] px-4 py-3 border-b border-slate-700 flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                            <div>
+                                <h2 class="text-sm font-bold text-white"># agenda-facultad — Simulador Slack Bot</h2>
+                                <p class="text-[11px] text-slate-400">Probá los comandos reales del bot en Python (Bolt + SQLite + APScheduler)</p>
+                            </div>
+                        </div>
+                        <a href="https://github.com/rocioosole/Slack-agenda-bot" target="_blank" rel="noopener noreferrer" class="text-[11px] px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
+                            Ver código Python
+                        </a>
+                    </div>
+
+                    <!-- Historial del chat -->
+                    <div id="slack-chat-log" class="p-4 space-y-3 h-80 overflow-y-auto text-xs sm:text-sm"></div>
+
+                    <!-- Atajos rápidos -->
+                    <div class="px-4 py-2 bg-[#222529] border-t border-slate-700 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span class="text-slate-400 mr-1">Probar:</span>
+                        <button onclick="autocompletarComando('manana')" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition">/recordatorio mañana</button>
+                        <button onclick="autocompletarComando('futuro')" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition">/recordatorio futuro</button>
+                        <button onclick="ejecutarComandoSlack('/entregas')" class="px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition">/entregas</button>
+                    </div>
+
+                    <!-- Input tipo Slack -->
+                    <form onsubmit="enviarComandoForm(event)" class="p-3 bg-[#1a1d21] border-t border-slate-700 flex gap-2">
+                        <input id="slack-command-input" type="text" placeholder="/recordatorio Base de Datos 2026-12-20 Parcial 1" class="flex-1 bg-[#222529] border border-slate-600 rounded-lg px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500">
+                        <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition">Enviar</button>
+                    </form>
+                </div>
+
+                <!-- Lista de Entregas y Alertas 24h -->
+                <div class="lg:col-span-6 space-y-4">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-300 overflow-hidden">
+                        <div class="theme-bg text-white px-4 py-2.5 flex items-center justify-between">
+                            <span class="text-xs font-semibold uppercase tracking-wider">Entregas Pendientes (Ordenadas por fecha)</span>
+                            <span id="entregas-resumen-badge" class="text-xs bg-white/20 px-2 py-0.5 rounded font-bold">0 pendientes</span>
+                        </div>
+                        <div id="lista-entregas-cards" class="divide-y divide-slate-200 max-h-96 overflow-y-auto"></div>
+                    </div>
+
+                    <!-- Carga rápida por formulario -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-300 p-4">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-3">Agregar entrega rápida</h3>
+                        <form onsubmit="agregarEntregaFormulario(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
+                            <input id="form-entrega-materia" type="text" required placeholder="Materia (ej: Base de Datos)" class="sm:col-span-4 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-purple-500">
+                            <input id="form-entrega-fecha" type="date" required class="sm:col-span-3 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-purple-500">
+                            <input id="form-entrega-desc" type="text" required placeholder="Descripción (ej: Entrega TP3)" class="sm:col-span-3 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-purple-500">
+                            <button type="submit" class="sm:col-span-2 px-3 py-2 rounded-lg text-white font-semibold theme-bg hover:opacity-90 transition">Guardar</button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </section>
+
+    <script>
+        const CONFIG_DEFAULT = {
+            carrera: 'Plan de estudios - Ingeniería en Software',
+            universidad: 'Siglo 21',
+            intermedio: 'Título Intermedio: Analista de Software',
+            primary: '#6b46c1',
+            estados: {
+                'Aprobado': '#d9ead3',
+                'Cursando': '#d9d2e9',
+                'A examen': '#f4cccc',
+                'Por cursar': '#efefef'
+            }
+        };
+
+        const DATOS_INICIALES = [
+            { id: 1, cuatri: "Ingreso", materia: "APRENDER EN EL SIGLO21", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 2, cuatri: "Ingreso", materia: "TECNOLOGÍA, HUMANIDADES Y MODELOS GLOBALES", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 3, cuatri: "1° Cuatrimestre", materia: "DESARROLLO EMPRENDEDOR", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 4, cuatri: "1° Cuatrimestre", materia: "HERRAMIENTAS MATEMÁTICAS I - ÁLGEBRA -", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 5, cuatri: "1° Cuatrimestre", materia: "HERRAMIENTAS MATEMÁTICAS II - ANÁLISIS -", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 6, cuatri: "1° Cuatrimestre", materia: "IDIOMA EXTRANJERO I", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 7, cuatri: "1° Cuatrimestre", materia: "INTRODUCCION A LOS ALGORITMOS", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 8, cuatri: "1° Cuatrimestre", materia: "SISTEMAS DE INFORMACION", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 9, cuatri: "2° Cuatrimestre", materia: "ARQUITECTURA DEL COMPUTADOR", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 10, cuatri: "2° Cuatrimestre", materia: "CALCULO AVANZADO", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 11, cuatri: "2° Cuatrimestre", materia: "IDIOMA EXTRANJERO II", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 12, cuatri: "2° Cuatrimestre", materia: "MATEMÁTICA DISCRETA", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 13, cuatri: "2° Cuatrimestre", materia: "PROGRAMACIÓN ORIENTADA A OBJETOS", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 14, cuatri: "3° Cuatrimestre", materia: "ALGORITMOS Y ESTRUCTURAS DE DATOS I", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 15, cuatri: "3° Cuatrimestre", materia: "GRUPO Y LIDERAZGO", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 16, cuatri: "3° Cuatrimestre", materia: "HERRAMIENTAS MATEMÁTICAS III - ESTADÍSTICA I -", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 17, cuatri: "3° Cuatrimestre", materia: "IDIOMA EXTRANJERO III", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 18, cuatri: "3° Cuatrimestre", materia: "LÓGICA SIMBÓLICA", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 19, cuatri: "3° Cuatrimestre", materia: "TALLER DE ALGORITMOS Y ESTRUCTURA DE DATOS I", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 20, cuatri: "3° Cuatrimestre", materia: "PRÁCTICA SOLIDARIA", estado: "Cursando", nota: "", intermedio: true },
+            { id: 21, cuatri: "4° Cuatrimestre", materia: "ALGORITMOS Y ESTRUCTURA DE DATOS II", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 22, cuatri: "4° Cuatrimestre", materia: "IDIOMA EXTRANJERO IV", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 23, cuatri: "4° Cuatrimestre", materia: "PARADIGMAS DE PROGRAMACION", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 24, cuatri: "4° Cuatrimestre", materia: "PRINCIPIOS DE ECONOMÍA", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 25, cuatri: "4° Cuatrimestre", materia: "TALLER DE ALGORITMOS Y ESTRUCTURA DE DATOS II", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 26, cuatri: "5° Cuatrimestre", materia: "ANALISIS Y DISEÑO DE SOFTWARE", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 27, cuatri: "5° Cuatrimestre", materia: "ÉTICA Y DEONTOLOGÍA PROFESIONAL", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 28, cuatri: "5° Cuatrimestre", materia: "HERRAMIENTAS MATEMÁTICAS V - ESTADÍSTICA II -", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 29, cuatri: "5° Cuatrimestre", materia: "IDIOMA EXTRANJERO V", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 30, cuatri: "5° Cuatrimestre", materia: "SISTEMAS OPERATIVOS", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 31, cuatri: "5° Cuatrimestre", materia: "TALLER DE ANÁLISIS Y DISEÑO DE SOFTWARE", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 32, cuatri: "6° Cuatrimestre", materia: "BASE DE DATOS I", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 33, cuatri: "6° Cuatrimestre", materia: "IDIOMA EXTRANJERO VI", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 34, cuatri: "6° Cuatrimestre", materia: "INGENIERIA DE SOFTWARE", estado: "Aprobado", nota: "", intermedio: true },
+            { id: 35, cuatri: "6° Cuatrimestre", materia: "SEMINARIO DE PRÁCTICA DE ANALISTA EN SOFTWARE", estado: "Por cursar", nota: "", intermedio: true },
+            { id: 36, cuatri: "6° Cuatrimestre", materia: "TALLER DE INGENIERIA DE SOFTWARE", estado: "Cursando", nota: "", intermedio: true },
+            { id: 37, cuatri: "7° Cuatrimestre", materia: "SEGURIDAD INFORMATICA", estado: "Aprobado", nota: "", intermedio: false },
+            { id: 38, cuatri: "7° Cuatrimestre", materia: "CALIDAD DE SOFTWARE", estado: "Por cursar", nota: "", intermedio: false },
+            { id: 39, cuatri: "7° Cuatrimestre", materia: "SISTEMAS OPERATIVOS II (REDES)", estado: "Por cursar", nota: "", intermedio: false },
+            { id: 40, cuatri: "8° Cuatrimestre", materia: "CONSTRUCCION DE SOFTWARE", estado: "Aprobado", nota: "", intermedio: false },
+            { id: 41, cuatri: "8° Cuatrimestre", materia: "BASE DE DATOS II", estado: "Por cursar", nota: "", intermedio: false },
+            { id: 42, cuatri: "8° Cuatrimestre", materia: "ADMINISTRACIÓN DE PROYECTOS", estado: "Cursando", nota: "", intermedio: false },
+            { id: 43, cuatri: "8° Cuatrimestre", materia: "HERRAMIENTAS MATEMÁTICAS VI - MODELOS DE SIMULACIÓN -", estado: "Cursando", nota: "", intermedio: false },
+            { id: 44, cuatri: "8° Cuatrimestre", materia: "TALLER DE CONSTRUCCION DE SOFTWARE", estado: "Cursando", nota: "", intermedio: false },
+            { id: 45, cuatri: "9° Cuatrimestre", materia: "METODOS FORMALES", estado: "Aprobado", nota: "", intermedio: false },
+            { id: 46, cuatri: "9° Cuatrimestre", materia: "EMPRENDIMIENTOS UNIVERSITARIOS", estado: "Por cursar", nota: "", intermedio: false },
+            { id: 47, cuatri: "9° Cuatrimestre", materia: "PRÁCTICA PROFESIONAL DE INGENIERIA EN SOFTWARE", estado: "Por cursar", nota: "", intermedio: false },
+            { id: 48, cuatri: "10° Cuatrimestre", materia: "SEMINARIO FINAL DE INGENIERIA EN SOFTWARE", estado: "Por cursar", nota: "", intermedio: false },
+            { id: 49, cuatri: "Electiva", materia: "INNOVACIÓN PARA NUEVOS NEGOCIOS", estado: "Aprobado", nota: "", intermedio: false }
+        ];
+
+        function fechaRelativaISO(dias) {
+            const d = new Date();
+            d.setDate(d.getDate() + dias);
+            return d.toISOString().split('T')[0];
+        }
+
+        const ENTREGAS_INICIALES = [
+            { id: 1, materia: 'Base de Datos', fecha: fechaRelativaISO(1), descripcion: 'Parcial 1' },
+            { id: 2, materia: 'Algoritmos', fecha: fechaRelativaISO(5), descripcion: 'Entrega TP3' }
+        ];
+
+        let config = JSON.parse(localStorage.getItem('plan_config_v2')) || JSON.parse(JSON.stringify(CONFIG_DEFAULT));
+        let materias = JSON.parse(localStorage.getItem('plan_ing_sw_s21')) || JSON.parse(JSON.stringify(DATOS_INICIALES));
+        let entregas = JSON.parse(localStorage.getItem('plan_entregas_slack')) || JSON.parse(JSON.stringify(ENTREGAS_INICIALES));
+        let filtroActual = 'TODOS';
+        let tabActual = 'plan';
+        let chartInstance = null;
+
+        function guardarTodo() {
+            localStorage.setItem('plan_config_v2', JSON.stringify(config));
+            localStorage.setItem('plan_ing_sw_s21', JSON.stringify(materias));
+            localStorage.setItem('plan_entregas_slack', JSON.stringify(entregas));
+        }
+
+        function darkenHex(hex, amount = 0.2) {
+            const clean = hex.replace('#', '');
+            const num = parseInt(clean, 16);
+            const r = Math.max(0, Math.floor(((num >> 16) & 0xff) * (1 - amount)));
+            const g = Math.max(0, Math.floor(((num >> 8) & 0xff) * (1 - amount)));
+            const b = Math.max(0, Math.floor((num & 0xff) * (1 - amount)));
+            return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+        }
+
+        function getContrastText(hex) {
+            const clean = hex.replace('#', '');
+            const r = parseInt(clean.substring(0, 2), 16);
+            const g = parseInt(clean.substring(2, 4), 16);
+            const b = parseInt(clean.substring(4, 6), 16);
+            const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            return luminance > 0.62 ? '#1e293b' : '#ffffff';
+        }
+
+        function aplicarTema() {
+            const root = document.documentElement;
+            root.style.setProperty('--theme-primary', config.primary);
+            root.style.setProperty('--theme-primary-dark', darkenHex(config.primary, 0.22));
+            root.style.setProperty('--theme-primary-soft', config.primary + '1f');
+
+            document.getElementById('titulo-carrera').textContent = config.carrera;
+            document.getElementById('badge-universidad').textContent = config.universidad;
+            document.getElementById('label-intermedio').textContent = config.intermedio;
+
+            const statMap = [
+                { elId: 'row-stat-aprobadas', estado: 'Aprobado' },
+                { elId: 'row-stat-cursando', estado: 'Cursando' },
+                { elId: 'row-stat-examen', estado: 'A examen' },
+                { elId: 'row-stat-porcursar', estado: 'Por cursar' }
+            ];
+            statMap.forEach(({ elId, estado }) => {
+                const bg = config.estados[estado];
+                const el = document.getElementById(elId);
+                el.style.backgroundColor = bg;
+                el.style.color = getContrastText(bg);
+            });
+
+            actualizarTabsUI();
+        }
+
+        function mostrarToast(mensaje) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = mensaje;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 3000);
+        }
+
+        function cambiarTab(tab) {
+            tabActual = tab;
+            document.getElementById('vista-plan').classList.toggle('hidden', tab !== 'plan');
+            document.getElementById('vista-slack').classList.toggle('hidden', tab !== 'slack');
+            actualizarTabsUI();
+        }
+
+        function actualizarTabsUI() {
+            const btnPlan = document.getElementById('tab-btn-plan');
+            const btnSlack = document.getElementById('tab-btn-slack');
+            [
+                { btn: btnPlan, active: tabActual === 'plan' },
+                { btn: btnSlack, active: tabActual === 'slack' }
+            ].forEach(({ btn, active }) => {
+                if (active) {
+                    btn.classList.add('bg-white', 'text-slate-900');
+                    btn.classList.remove('text-slate-500', 'border-transparent');
+                    btn.style.borderBottomColor = config.primary;
+                    btn.style.color = config.primary;
+                } else {
+                    btn.classList.remove('bg-white', 'text-slate-900');
+                    btn.classList.add('text-slate-500', 'border-transparent');
+                    btn.style.borderBottomColor = 'transparent';
+                    btn.style.color = '';
+                }
+            });
+        }
+
+        // Modal Personalización
+        function abrirPersonalizacion() {
+            document.getElementById('input-carrera').value = config.carrera;
+            document.getElementById('input-universidad').value = config.universidad;
+            document.getElementById('input-intermedio').value = config.intermedio;
+            document.getElementById('color-primary').value = config.primary;
+            document.getElementById('color-aprobado').value = config.estados['Aprobado'];
+            document.getElementById('color-cursando').value = config.estados['Cursando'];
+            document.getElementById('color-examen').value = config.estados['A examen'];
+            document.getElementById('color-porcursar').value = config.estados['Por cursar'];
+
+            const modal = document.getElementById('modal-personalizar');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function cerrarPersonalizacion() {
+            const modal = document.getElementById('modal-personalizar');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function aplicarPaleta(hex) {
+            document.getElementById('color-primary').value = hex;
+        }
+
+        function guardarPersonalizacion() {
+            config.carrera = document.getElementById('input-carrera').value.trim() || CONFIG_DEFAULT.carrera;
+            config.universidad = document.getElementById('input-universidad').value.trim() || CONFIG_DEFAULT.universidad;
+            config.intermedio = document.getElementById('input-intermedio').value.trim() || CONFIG_DEFAULT.intermedio;
+            config.primary = document.getElementById('color-primary').value;
+            config.estados['Aprobado'] = document.getElementById('color-aprobado').value;
+            config.estados['Cursando'] = document.getElementById('color-cursando').value;
+            config.estados['A examen'] = document.getElementById('color-examen').value;
+            config.estados['Por cursar'] = document.getElementById('color-porcursar').value;
+
+            guardarTodo();
+            aplicarTema();
+            renderTabla();
+            actualizarEstadisticas();
+            cerrarPersonalizacion();
+            mostrarToast('Personalización guardada');
+        }
+
+        function restaurarTema() {
+            config = JSON.parse(JSON.stringify(CONFIG_DEFAULT));
+            guardarTodo();
+            aplicarTema();
+            renderTabla();
+            actualizarEstadisticas();
+            cerrarPersonalizacion();
+            mostrarToast('Colores y títulos restaurados');
+        }
+
+        function resetearDatos() {
+            materias = JSON.parse(JSON.stringify(DATOS_INICIALES));
+            config = JSON.parse(JSON.stringify(CONFIG_DEFAULT));
+            guardarTodo();
+            aplicarTema();
+            setFiltro('TODOS');
+            actualizarEstadisticas();
+            mostrarToast('Plan restaurado a tu estado original');
+        }
+
+        function setFiltro(filtro) {
+            filtroActual = filtro;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('theme-bg', 'text-white');
+                btn.classList.add('bg-white', 'border', 'border-slate-200', 'text-slate-700');
+                btn.style.backgroundColor = '';
+            });
+            const activeBtn = document.getElementById('btn-' + filtro);
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-white', 'border', 'border-slate-200', 'text-slate-700');
+                activeBtn.classList.add('theme-bg', 'text-white');
+            }
+            renderTabla();
+        }
+
+        function cambiarEstado(id, nuevoEstado) {
+            const item = materias.find(m => m.id === id);
+            if (item) {
+                item.estado = nuevoEstado;
+                guardarTodo();
+                renderTabla();
+                actualizarEstadisticas();
+            }
+        }
+
+        function editarCampoMateria(id, campo, valor) {
+            const item = materias.find(m => m.id === id);
+            if (item) {
+                item[campo] = valor.trim();
+                guardarTodo();
+                if (campo === 'nota') actualizarEstadisticas();
+            }
+        }
+
+        function agregarMateria() {
+            const nextId = materias.length ? Math.max(...materias.map(m => m.id)) + 1 : 1;
+            materias.push({
+                id: nextId,
+                cuatri: 'Nueva',
+                materia: 'NUEVA MATERIA',
+                estado: 'Por cursar',
+                nota: '',
+                intermedio: false
+            });
+            guardarTodo();
+            setFiltro('TODOS');
+            actualizarEstadisticas();
+            mostrarToast('Materia agregada al final de la tabla');
+        }
+
+        function eliminarMateria(id) {
+            materias = materias.filter(m => m.id !== id);
+            guardarTodo();
+            renderTabla();
+            actualizarEstadisticas();
+            mostrarToast('Materia eliminada');
+        }
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderTabla() {
+            const tbody = document.getElementById('tabla-body');
+            const textoBusqueda = document.getElementById('buscador').value.toLowerCase().trim();
+
+            const filtradas = materias.filter(m => {
+                const coincideEstado = filtroActual === 'TODOS' || m.estado === filtroActual;
+                const coincideTexto = m.materia.toLowerCase().includes(textoBusqueda) ||
+                                      m.cuatri.toLowerCase().includes(textoBusqueda);
+                return coincideEstado && coincideTexto;
+            });
+
+            document.getElementById('contador-visible').textContent = `Mostrando ${filtradas.length} de ${materias.length}`;
+
+            if (filtradas.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-sm">No se encontraron materias con ese filtro.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtradas.map((m, idx) => {
+                const bgEstado = config.estados[m.estado] || '#efefef';
+                const textEstado = getContrastText(bgEstado);
+                const rowBg = idx % 2 === 0 ? 'bg-white hover:bg-slate-50' : 'bg-slate-50/40 hover:bg-slate-100/60';
+
+                return `
+                    <tr class="${rowBg} transition-colors">
+                        <td class="sheet-cell py-1.5 px-2 text-center text-xs text-slate-400 font-mono">${idx + 1}</td>
+                        <td class="sheet-cell py-1 px-2">
+                            <input type="text" value="${escapeHtml(m.materia)}" onchange="editarCampoMateria(${m.id}, 'materia', this.value)" class="inline-edit-input font-medium text-slate-800 text-xs sm:text-sm">
+                        </td>
+                        <td class="sheet-cell py-1 px-2">
+                            <input type="text" value="${escapeHtml(m.cuatri)}" onchange="editarCampoMateria(${m.id}, 'cuatri', this.value)" class="inline-edit-input text-xs text-slate-600">
+                        </td>
+                        <td class="sheet-cell py-1.5 px-2 text-center">
+                            <select onchange="cambiarEstado(${m.id}, this.value)" style="background-color: ${bgEstado}; color: ${textEstado};" class="status-select">
+                                <option value="Aprobado" ${m.estado === 'Aprobado' ? 'selected' : ''}>Aprobado</option>
+                                <option value="Cursando" ${m.estado === 'Cursando' ? 'selected' : ''}>Cursando</option>
+                                <option value="A examen" ${m.estado === 'A examen' ? 'selected' : ''}>A examen</option>
+                                <option value="Por cursar" ${m.estado === 'Por cursar' ? 'selected' : ''}>Por cursar</option>
+                            </select>
+                        </td>
+                        <td class="sheet-cell py-1 px-1 text-center">
+                            <input type="text" value="${escapeHtml(m.nota)}" placeholder="-" onchange="editarCampoMateria(${m.id}, 'nota', this.value)" class="w-12 text-center text-xs sm:text-sm font-semibold text-slate-700 bg-transparent hover:bg-slate-100 focus:bg-white rounded py-1 outline-none">
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function actualizarEstadisticas() {
+            const aprobadas = materias.filter(m => m.estado === 'Aprobado').length;
+            const cursando = materias.filter(m => m.estado === 'Cursando').length;
+            const examen = materias.filter(m => m.estado === 'A examen').length;
+            const porCursar = materias.filter(m => m.estado === 'Por cursar').length;
+            const total = materias.length || 1;
+
+            document.getElementById('stat-aprobadas').textContent = aprobadas;
+            document.getElementById('stat-cursando').textContent = cursando;
+            document.getElementById('stat-examen').textContent = examen;
+            document.getElementById('stat-por-cursar').textContent = porCursar;
+            document.getElementById('porcentaje-carrera').textContent = `${((aprobadas / total) * 100).toFixed(1)}%`;
+
+            const notasValidas = materias
+                .map(m => parseFloat(String(m.nota).replace(',', '.')))
+                .filter(n => !isNaN(n) && n > 0);
+            const promedioEl = document.getElementById('stat-promedio');
+            promedioEl.textContent = notasValidas.length > 0
+                ? (notasValidas.reduce((a, b) => a + b, 0) / notasValidas.length).toFixed(2)
+                : '-';
+
+            const matIntermedio = materias.filter(m => m.intermedio);
+            const aprobadasIntermedio = matIntermedio.filter(m => m.estado === 'Aprobado').length;
+            const pctIntermedio = matIntermedio.length ? Math.round((aprobadasIntermedio / matIntermedio.length) * 100) : 0;
+            document.getElementById('texto-intermedio').textContent = `${aprobadasIntermedio} / ${matIntermedio.length}`;
+            document.getElementById('barra-intermedio').style.width = `${pctIntermedio}%`;
+
+            actualizarGrafico(aprobadas, cursando, examen, porCursar);
+        }
+
+        function actualizarGrafico(aprobadas, cursando, examen, porCursar) {
+            const ctx = document.getElementById('graficoCarrera').getContext('2d');
+            const data = {
+                labels: ['Aprobado', 'Cursando', 'A examen', 'Por cursar'],
+                datasets: [{
+                    data: [aprobadas, cursando, examen, porCursar],
+                    backgroundColor: [
+                        config.estados['Aprobado'],
+                        config.estados['Cursando'],
+                        config.estados['A examen'],
+                        config.estados['Por cursar']
+                    ],
+                    borderColor: '#ffffff',
+                    borderWidth: 2
+                }]
+            };
+
+            if (chartInstance) {
+                chartInstance.data = data;
+                chartInstance.update();
+                return;
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'pie',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { usePointStyle: true, padding: 14, font: { family: 'Inter', size: 11, weight: '600' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- LÓGICA DEL SIMULADOR SLACK BOT ---
+        function agregarLogSlack(autor, texto, esBot = true) {
+            const log = document.getElementById('slack-chat-log');
+            const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const avatar = esBot
+                ? '<div class="w-7 h-7 rounded bg-amber-400 text-slate-900 font-bold flex items-center justify-center shrink-0 text-xs">🤖</div>'
+                : '<div class="w-7 h-7 rounded bg-purple-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">Tú</div>';
+
+            const div = document.createElement('div');
+            div.className = 'flex items-start gap-2.5';
+            div.innerHTML = `
+                ${avatar}
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-white text-xs">${escapeHtml(autor)}</span>
+                        <span class="text-[10px] text-slate-400">${hora}</span>
+                    </div>
+                    <div class="text-slate-200 text-xs whitespace-pre-line mt-0.5 leading-relaxed">${escapeHtml(texto)}</div>
+                </div>
+            `;
+            log.appendChild(div);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function parsearRecordatorio(rawText) {
+            const cleaned = rawText.trim();
+            if (!cleaned) return { error: 'No ingresaste ningún dato.' };
+
+            const match = cleaned.match(/(?<!\S)(\d{4}-\d{1,2}-\d{1,2})(?!\S)/);
+            if (!match) return { error: 'No encontré una fecha con formato YYYY-MM-DD (ej: 2026-12-20).' };
+
+            const idx = match.index;
+            const fechaStr = match[1];
+            const materia = cleaned.slice(0, idx).trim();
+            const descripcion = cleaned.slice(idx + fechaStr.length).trim();
+
+            if (!materia) return { error: 'Falta la materia antes de la fecha.' };
+            if (!descripcion) return { error: 'Falta la descripción después de la fecha.' };
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaStr)) {
+                return { error: `La fecha ${fechaStr} debe usar 2 dígitos para mes y día (YYYY-MM-DD).` };
+            }
+
+            const [y, m, d] = fechaStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            if (dateObj.getFullYear() !== y || dateObj.getMonth() !== m - 1 || dateObj.getDate() !== d) {
+                return { error: `La fecha ${fechaStr} no es válida en el calendario.` };
+            }
+
+            const hoyStr = fechaRelativaISO(0);
+            if (fechaStr < hoyStr) {
+                return { error: `La fecha ${fechaStr} ya pasó. Usá una fecha >= ${hoyStr}.` };
+            }
+
+            return { materia, fecha: fechaStr, descripcion };
+        }
+
+        function ejecutarComandoSlack(cmdText) {
+            const trimmed = cmdText.trim();
+            if (!trimmed) return;
+            agregarLogSlack('Estudiante', trimmed, false);
+
+            if (trimmed.startsWith('/recordatorio')) {
+                const args = trimmed.slice('/recordatorio'.length);
+                const res = parsearRecordatorio(args);
+                if (res.error) {
+                    agregarLogSlack(
+                        'Agenda facultad',
+                        `⚠️ ${res.error}\nUso correcto: /recordatorio <materia> <YYYY-MM-DD> <descripción>`
+                    );
+                    return;
+                }
+                const nextId = entregas.length ? Math.max(...entregas.map(e => e.id)) + 1 : 1;
+                entregas.push({ id: nextId, ...res });
+                guardarTodo();
+                renderEntregas();
+                agregarLogSlack(
+                    'Agenda facultad',
+                    `✅ Entrega #${nextId} guardada:\n• Materia: ${res.materia}\n• Fecha: ${res.fecha}\n• Descripción: ${res.descripcion}`
+                );
+            } else if (trimmed === '/entregas') {
+                const hoy = fechaRelativaISO(0);
+                const pendientes = entregas
+                    .filter(e => e.fecha >= hoy)
+                    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+                if (!pendientes.length) {
+                    agregarLogSlack('Agenda facultad', 'No tenés entregas pendientes. Usá /recordatorio para agregar una.');
+                    return;
+                }
+                const listado = pendientes.map(e => `• ${e.fecha} — ${e.materia}: ${e.descripcion} (ID #${e.id})`).join('\n');
+                agregarLogSlack('Agenda facultad', `Tus entregas pendientes:\n${listado}`);
+            } else {
+                agregarLogSlack('Agenda facultad', 'Comandos disponibles: /recordatorio <materia> <YYYY-MM-DD> <descripción> o /entregas');
+            }
+        }
+
+        function enviarComandoForm(e) {
+            e.preventDefault();
+            const input = document.getElementById('slack-command-input');
+            ejecutarComandoSlack(input.value);
+            input.value = '';
+        }
+
+        function autocompletarComando(tipo) {
+            const input = document.getElementById('slack-command-input');
+            input.value = tipo === 'manana'
+                ? `/recordatorio Química ${fechaRelativaISO(1)} Parcial 1`
+                : `/recordatorio Sistemas Operativos ${fechaRelativaISO(7)} Entrega TP2`;
+            input.focus();
+        }
+
+        function agregarEntregaFormulario(e) {
+            e.preventDefault();
+            const materia = document.getElementById('form-entrega-materia').value.trim();
+            const fecha = document.getElementById('form-entrega-fecha').value;
+            const descripcion = document.getElementById('form-entrega-desc').value.trim();
+            if (!materia || !fecha || !descripcion) return;
+
+            ejecutarComandoSlack(`/recordatorio ${materia} ${fecha} ${descripcion}`);
+            e.target.reset();
+        }
+
+        function eliminarEntrega(id) {
+            entregas = entregas.filter(e => e.id !== id);
+            guardarTodo();
+            renderEntregas();
+            mostrarToast('Entrega eliminada');
+        }
+
+        function renderEntregas() {
+            const hoy = fechaRelativaISO(0);
+            const manana = fechaRelativaISO(1);
+            const pendientes = entregas
+                .filter(e => e.fecha >= hoy)
+                .sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+            document.getElementById('badge-entregas-count').textContent = pendientes.length;
+            document.getElementById('entregas-resumen-badge').textContent = `${pendientes.length} pendientes`;
+
+            const container = document.getElementById('lista-entregas-cards');
+            if (!pendientes.length) {
+                container.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">No tenés entregas pendientes. ¡Probá /recordatorio en el simulador!</div>';
+                return;
+            }
+
+            container.innerHTML = pendientes.map(item => {
+                const esManana = item.fecha === manana;
+                const esHoy = item.fecha === hoy;
+                const alertaBadge = esManana
+                    ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">🔔 Aviso DM 24h (Mañana)</span>'
+                    : esHoy
+                    ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">⏰ Vence hoy</span>'
+                    : '';
+
+                return `
+                    <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${item.fecha}</span>
+                                <span class="font-bold text-sm text-slate-800">${escapeHtml(item.materia)}</span>
+                                ${alertaBadge}
+                            </div>
+                            <p class="text-xs text-slate-600 mt-1">${escapeHtml(item.descripcion)}</p>
+                        </div>
+                        <button onclick="eliminarEntrega(${item.id})" class="px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition shrink-0">✓ Listo</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Exportar Excel con colores personalizados
+        function hexToArgb(hex) {
+            return 'FF' + hex.replace('#', '').toUpperCase();
+        }
+
+        async function exportarExcel() {
+            try {
+                const workbook = new ExcelJS.Workbook();
+                const sheet = workbook.addWorksheet('Plan de estudios', { views: [{ state: 'frozen', ySplit: 2 }] });
+
+                sheet.columns = [
+                    { key: 'materia', width: 52 },
+                    { key: 'cuatri', width: 20 },
+                    { key: 'estado', width: 18 },
+                    { key: 'nota', width: 12 },
+                    { key: 'espacio', width: 4 },
+                    { key: 'resumen_label', width: 22 },
+                    { key: 'resumen_val', width: 12 }
+                ];
+
+                const primaryArgb = hexToArgb(config.primary);
+                const darkArgb = hexToArgb(darkenHex(config.primary, 0.22));
+
+                sheet.mergeCells('A1:D1');
+                const titleCell = sheet.getCell('A1');
+                titleCell.value = `${config.carrera} (${config.universidad})`;
+                titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: darkArgb } };
+                titleCell.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+                titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+                sheet.getRow(1).height = 28;
+
+                const headerRow = sheet.getRow(2);
+                headerRow.height = 24;
+                ['MATERIA', 'CUATRIMESTRE', 'ESTADO', 'NOTA'].forEach((text, i) => {
+                    const cell = headerRow.getCell(i + 1);
+                    cell.value = text;
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: primaryArgb } };
+                    cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+                    cell.alignment = { vertical: 'middle', horizontal: i === 0 ? 'left' : 'center', indent: i === 0 ? 1 : 0 };
+                });
+
+                materias.forEach((m, index) => {
+                    const row = sheet.getRow(index + 3);
+                    row.height = 22;
+                    const bgEstado = config.estados[m.estado] || '#efefef';
+
+                    row.getCell(1).value = m.materia;
+                    row.getCell(2).value = m.cuatri;
+                    row.getCell(3).value = m.estado;
+                    row.getCell(3).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: hexToArgb(bgEstado) } };
+                    row.getCell(3).font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: hexToArgb(getContrastText(bgEstado)) } };
+                    row.getCell(3).alignment = { vertical: 'middle', horizontal: 'center' };
+                    row.getCell(3).dataValidation = { type: 'list', allowBlank: false, formulae: ['"Aprobado,Cursando,A examen,Por cursar"'] };
+
+                    const numNota = parseFloat(String(m.nota).replace(',', '.'));
+                    row.getCell(4).value = !isNaN(numNota) ? numNota : null;
+                    row.getCell(4).alignment = { vertical: 'middle', horizontal: 'center' };
+                });
+
+                const lastRow = materias.length + 2;
+                const resumenHeader = sheet.getRow(2);
+                resumenHeader.getCell(6).value = 'RESUMEN';
+                resumenHeader.getCell(7).value = 'CANT.';
+                [6, 7].forEach(colIdx => {
+                    const c = resumenHeader.getCell(colIdx);
+                    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: primaryArgb } };
+                    c.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+                });
+
+                ['Cursando', 'Aprobado', 'A examen', 'Por cursar'].forEach((estado, idx) => {
+                    const r = sheet.getRow(idx + 3);
+                    const bg = config.estados[estado];
+                    r.getCell(6).value = estado.toUpperCase();
+                    r.getCell(7).value = { formula: `COUNTIF(C3:C${lastRow},"${estado}")` };
+                    [6, 7].forEach(ci => {
+                        r.getCell(ci).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: hexToArgb(bg) } };
+                        r.getCell(ci).font = { name: 'Calibri', size: 11, bold: true, color: { argb: hexToArgb(getContrastText(bg)) } };
+                    });
+                });
+
+                const buffer = await workbook.xlsx.writeBuffer();
+                const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Plan_de_Estudios.xlsx';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+                mostrarToast('Excel descargado con tus colores y cambios');
+            } catch (error) {
+                console.error(error);
+                mostrarToast('Hubo un error al generar el Excel');
+            }
+        }
+
+        window.onload = function() {
+            aplicarTema();
+            renderTabla();
+            actualizarEstadisticas();
+            renderEntregas();
+            agregarLogSlack(
+                'Agenda facultad',
+                '¡Hola! Probá escribir:\n/recordatorio Base de Datos 2026-12-20 Parcial 1\no /entregas'
+            );
+        };
+    </script>
+</body>
+</html>
+
