@@ -89,6 +89,48 @@
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Modo Oscuro compatible con colores personalizados */
+        html.dark body { background-color: #0f172a; color: #e2e8f0; }
+        html.dark .bg-white { background-color: #1e293b !important; }
+        html.dark .bg-slate-50,
+        html.dark .bg-slate-50\/40 { background-color: #172033 !important; }
+        html.dark .bg-slate-100 { background-color: #334155 !important; }
+        html.dark .bg-slate-200 { background-color: #334155 !important; }
+        html.dark .hover\:bg-slate-50:hover,
+        html.dark .hover\:bg-slate-100:hover,
+        html.dark .hover\:bg-slate-100\/60:hover,
+        html.dark .hover\:bg-slate-200:hover { background-color: #293548 !important; }
+        html.dark .border-slate-200,
+        html.dark .border-slate-300,
+        html.dark .sheet-cell,
+        html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #334155 !important; }
+        html.dark .text-slate-900,
+        html.dark .text-slate-800,
+        html.dark .text-slate-700 { color: #f1f5f9 !important; }
+        html.dark .text-slate-600,
+        html.dark .text-slate-500,
+        html.dark .text-slate-400 { color: #94a3b8 !important; }
+        html.dark input[type="text"],
+        html.dark input[type="date"] {
+            background-color: #0f172a;
+            color: #f1f5f9;
+            border-color: #475569;
+        }
+        html.dark .inline-edit-input {
+            background-color: transparent !important;
+            border-color: transparent !important;
+        }
+        html.dark .inline-edit-input:hover {
+            background-color: rgba(255, 255, 255, 0.07) !important;
+            border-color: #475569 !important;
+        }
+        html.dark .inline-edit-input:focus {
+            background-color: #0f172a !important;
+            border-color: var(--theme-primary) !important;
+        }
+        html.dark ::-webkit-scrollbar-track { background: #0f172a; }
+        html.dark ::-webkit-scrollbar-thumb { background: #475569; }
     </style>
 </head>
 <body class="text-slate-800 antialiased">
@@ -117,6 +159,10 @@
 
             <!-- Botones de Acción -->
             <div class="flex flex-wrap items-center gap-2">
+                <button onclick="toggleDarkMode()" id="btn-dark-mode" class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition flex items-center gap-1.5" title="Cambiar modo claro / oscuro">
+                    <span id="dark-mode-icon">🌙</span>
+                    <span class="hidden lg:inline" id="dark-mode-label">Oscuro</span>
+                </button>
                 <button onclick="abrirPersonalizacion()" class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition flex items-center gap-1.5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path></svg>
                     <span>Personalizar</span>
@@ -402,6 +448,7 @@
             universidad: 'Siglo 21',
             intermedio: 'Título Intermedio: Analista de Software',
             primary: '#6b46c1',
+            darkMode: false,
             estados: {
                 'Aprobado': '#d9ead3',
                 'Cursando': '#d9d2e9',
@@ -504,14 +551,35 @@
             return luminance > 0.62 ? '#1e293b' : '#ffffff';
         }
 
+        function toggleDarkMode() {
+            config.darkMode = !config.darkMode;
+            guardarTodo();
+            aplicarTema();
+            actualizarEstadisticas();
+        }
+
         function aplicarTema() {
+            const isDark = Boolean(config.darkMode);
+            document.documentElement.classList.toggle('dark', isDark);
+            document.getElementById('dark-mode-icon').textContent = isDark ? '☀️' : '🌙';
+            document.getElementById('dark-mode-label').textContent = isDark ? 'Claro' : 'Oscuro';
+
             const root = document.documentElement;
             root.style.setProperty('--theme-primary', config.primary);
             root.style.setProperty('--theme-primary-dark', darkenHex(config.primary, 0.22));
-            root.style.setProperty('--theme-primary-soft', config.primary + '1f');
+            root.style.setProperty('--theme-primary-soft', config.primary + (isDark ? '38' : '1f'));
+
+            const badgeUniv = document.getElementById('badge-universidad');
+            badgeUniv.textContent = config.universidad;
+            if (isDark) {
+                badgeUniv.style.backgroundColor = config.primary;
+                badgeUniv.style.color = getContrastText(config.primary);
+            } else {
+                badgeUniv.style.backgroundColor = 'var(--theme-primary-soft)';
+                badgeUniv.style.color = 'var(--theme-primary)';
+            }
 
             document.getElementById('titulo-carrera').textContent = config.carrera;
-            document.getElementById('badge-universidad').textContent = config.universidad;
             document.getElementById('label-intermedio').textContent = config.intermedio;
 
             const statMap = [
@@ -779,6 +847,10 @@
 
         function actualizarGrafico(aprobadas, cursando, examen, porCursar) {
             const ctx = document.getElementById('graficoCarrera').getContext('2d');
+            const isDark = Boolean(config.darkMode);
+            const borderColor = isDark ? '#1e293b' : '#ffffff';
+            const legendColor = isDark ? '#cbd5e1' : '#475569';
+
             const data = {
                 labels: ['Aprobado', 'Cursando', 'A examen', 'Por cursar'],
                 datasets: [{
@@ -789,13 +861,14 @@
                         config.estados['A examen'],
                         config.estados['Por cursar']
                     ],
-                    borderColor: '#ffffff',
+                    borderColor: borderColor,
                     borderWidth: 2
                 }]
             };
 
             if (chartInstance) {
                 chartInstance.data = data;
+                chartInstance.options.plugins.legend.labels.color = legendColor;
                 chartInstance.update();
                 return;
             }
@@ -809,7 +882,7 @@
                     plugins: {
                         legend: {
                             position: 'bottom',
-                            labels: { usePointStyle: true, padding: 14, font: { family: 'Inter', size: 11, weight: '600' } }
+                            labels: { color: legendColor, usePointStyle: true, padding: 14, font: { family: 'Inter', size: 11, weight: '600' } }
                         }
                     }
                 }
